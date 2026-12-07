@@ -1,4 +1,4 @@
-# CAD2Real Inspector — VizExperts AI Developer Intern Assignment
+# CAD2Real Inspector 
 
 Production-grade **CAD-to-Real Assembly Verification Engine** for **Problem Statement 1** (part presence, absence, and displacement/small-change detection with visual highlighting) and **Problem Statement 2** (high-level metric 3D architecture for location & dimension conformance).
 
