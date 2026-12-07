@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAD2Real Inspector</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182133;
+      --border: #26324a;
+      --text: #e8eef7;
+      --muted: #8fa3bf;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.16);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: rgba(18, 24, 38, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #22c55e);
+      display: grid; place-items: center; font-weight: 800; color: #06101a;
+    }
+    .brand h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 0.78rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14); border-color: var(--accent); color: var(--text);
+    }
+    .pill-engine {
+      font-size: 0.75rem; color: #7dd3fc; background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3); padding: 5px 10px; border-radius: 999px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      padding: 20px 24px;
+      max-width: 1640px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin-bottom: 12px;
+    }
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .case-list { display: flex; flex-direction: column; gap: 8px; }
+    .case-btn {
+      text-align: left; width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px 12px; color: var(--text); cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .case-btn:hover { border-color: #475d85; }
+    .case-btn.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+    .case-btn .title { font-weight: 600; font-size: 0.86rem; display: block; }
+    .case-btn .desc { font-size: 0.75rem; color: var(--muted); display: block; margin-top: 2px; }
+
+    .upload-form { display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem; }
+    .upload-form label { color: var(--muted); font-size: 0.75rem; display: flex; flex-direction: column; gap: 3px; }
+    .upload-form input[type="file"] {
+      background: var(--panel-2); border: 1px dashed var(--border); padding: 6px;
+      border-radius: 6px; color: var(--text); font-size: 0.75rem;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; border: none;
+      border-radius: 8px; padding: 9px 14px; font-weight: 600; cursor: pointer; font-size: 0.84rem;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-secondary {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; font-weight: 600; cursor: pointer; font-size: 0.8rem;
+    }
+    .btn-secondary.active { border-color: var(--accent); color: #7dd3fc; background: rgba(56, 189, 248, 0.12); }
+
+    .main { display: flex; flex-direction: column; gap: 16px; }
+    .kpis { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 12px; }
+    @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .kpi .label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .val { font-size: 1.65rem; font-weight: 800; margin-top: 4px; }
+    .kpi .sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    .viewer-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .view-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+    .viewer-frame {
+      position: relative; background: #070a10; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; min-height: 360px; display: grid; place-items: center;
+    }
+    .viewer-frame img { max-width: 100%; max-height: 640px; object-fit: contain; display: block; }
+    .spinner {
+      padding: 40px; color: var(--accent); font-weight: 600; font-size: 0.95rem;
+    }
+
+    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.8rem; }
+    .kv-item { background: var(--panel-2); padding: 8px 10px; border-radius: 8px; }
+    .kv-item .k { color: var(--muted); font-size: 0.72rem; display: block; }
+    .kv-item .v { font-weight: 700; font-size: 0.85rem; }
+
+    .table-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .search-box {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 12px; border-radius: 8px; font-size: 0.82rem; min-width: 240px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th {
+      text-align: left; color: var(--muted); font-weight: 600; padding: 9px 10px;
+      border-bottom: 1px solid var(--border); font-size: 0.75rem; text-transform: uppercase;
+    }
+    td { padding: 9px 10px; border-bottom: 1px solid rgba(38, 50, 74, 0.55); vertical-align: middle; }
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.72rem;
+    }
+    .badge.present { background: var(--green-bg); color: var(--green); border: 1px solid rgba(34,197,94,0.35); }
+    .badge.shifted { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.45); }
+    .badge.absent { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.4); }
+    .badge.occluded { background: rgba(143,163,191,0.12); color: var(--muted); border: 1px solid rgba(143,163,191,0.3); }
+    .bar-wrap { width: 88px; height: 7px; background: #1e293b; border-radius: 999px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    /* PS2 Tab */
+    .ps2-wrap { max-width: 1380px; margin: 0 auto; padding: 24px; display: none; flex-direction: column; gap: 18px; }
+    .arch-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 1000px) { .arch-grid { grid-template-columns: 1fr 1fr; } }
+    .stage {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      border-top: 3px solid var(--accent);
+    }
+    .stage h3 { font-size: 0.92rem; margin-bottom: 8px; color: #7dd3fc; }
+    .stage ul { padding-left: 16px; font-size: 0.82rem; color: var(--muted); display: flex; flex-direction: column; gap: 5px; }
+    .stage li strong { color: var(--text); }
+    .metric-table { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 900px) { .metric-table { grid-template-columns: 1fr; } }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">C2R</div>
+      <div>
+        <h1>CAD2Real Inspector</h1>
+        <p>Digital-Twin Assembly Verification</p>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('ps1', this)">PS1: Live Inspector</button>
+      <button class="tab-btn" onclick="switchTab('ps2', this)">PS2: Location &amp; Dimension Architecture</button>
+    </div>
+    <div class="pill-engine">Gradient-ECC + DINOv2 ViT-S/14</div>
+  </header>
+
+  <main id="tab-ps1" class="layout">
+    <aside class="sidebar">
+      <div class="card">
+        <h2>Benchmark Cases</h2>
+        <div id="case-list" class="case-list">
+          <div class="spinner">Loading cases...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Custom Inspection Upload</h2>
+        <form id="upload-form" class="upload-form">
+          <label>Physical Real Image (*_Real / BG_00)
+            <input type="file" name="real_image" accept="image/*" required />
+          </label>
+          <label>Digital CAD Render (*_CAD / FG_00)
+            <input type="file" name="cad_image" accept="image/*" required />
+          </label>
+          <label>CAD Stencil Mask (*_Mask / Mask_00_00.bmp)
+            <input type="file" name="mask_image" accept="image/*,.bmp" required />
+          </label>
+          <label>Part Map JSON (*_PartNamesToPixelMap.json)
+            <input type="file" name="part_map_json" accept=".json,application/json" required />
+          </label>
+          <button type="submit" class="btn-primary">Run Live Inspection</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>CAD-to-Real Alignment Telemetry</h2>
+        <div id="align-grid" class="kv-grid">
+          <div class="kv-item"><span class="k">Method</span><span class="v" id="al-method">—</span></div>
+          <div class="kv-item"><span class="k">Edge Recall</span><span class="v" id="al-recall">—</span></div>
+          <div class="kv-item"><span class="k">Scale (X, Y)</span><span class="v" id="al-scale">—</span></div>
+          <div class="kv-item"><span class="k">Shift / Rot</span><span class="v" id="al-shift">—</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="main">
+      <div class="kpis">
+        <div class="kpi">
+          <div class="label">Assembly Completeness</div>
+          <div class="val" id="kpi-comp">—</div>
+          <div class="sub" id="kpi-time">Runtime: —</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Present (Nominal)</div>
+          <div class="val" style="color: var(--green)" id="kpi-pres">—</div>
+          <div class="sub">Verified at CAD spec</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Shifted / Altered</div>
+          <div class="val" style="color: var(--amber)" id="kpi-shift">—</div>
+          <div class="sub">Small-change / pose alert</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Absent / Missing</div>
+          <div class="val" style="color: var(--red)" id="kpi-abs">—</div>
+          <div class="sub">Flagged for assembly QA</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Occluded / Filtered</div>
+          <div class="val" style="color: var(--muted)" id="kpi-occ">—</div>
+          <div class="sub">Back-facing / sub-px Z-bleed</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="viewer-toolbar">
+          <div class="view-modes">
+            <button class="btn-secondary active" data-layer="composite" onclick="setLayer('composite', this)">Submission Composite</button>
+            <button class="btn-secondary" data-layer="real_overlay" onclick="setLayer('real_overlay', this)">Real Highlighted</button>
+            <button class="btn-secondary" data-layer="cad_overlay" onclick="setLayer('cad_overlay', this)">CAD Highlighted</button>
+            <button class="btn-secondary" data-layer="mask_preview" onclick="setLayer('mask_preview', this)">Stencil Mask</button>
+          </div>
+          <a id="download-btn" class="btn-primary" href="#" download="submission_composite.png">
+            Download Output Screenshot
+          </a>
+        </div>
+        <div class="viewer-frame" id="viewer-frame">
+          <div class="spinner">Select a case to run CAD-to-Real inspection...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-controls">
+          <h2 style="margin:0">Per-Part Audit Inventory</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="btn-secondary active" onclick="setFilter('all', this)">All Visible</button>
+            <button class="btn-secondary" onclick="setFilter('present', this)">Present</button>
+            <button class="btn-secondary" onclick="setFilter('shifted', this)">Shifted / Altered</button>
+            <button class="btn-secondary" onclick="setFilter('absent', this)">Absent</button>
+            <button class="btn-secondary" onclick="setFilter('occluded', this)">Occluded (3D)</button>
+            <input class="search-box" id="search-box" placeholder="Search part name or ID..." oninput="renderTable()" />
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Part Name</th>
+                <th>Status</th>
+                <th>Presence Score</th>
+                <th>DINOv2</th>
+                <th>Grad Corr</th>
+                <th>Shift (px)</th>
+                <th>Diagnostic Reason</th>
+              </tr>
+            </thead>
+            <tbody id="parts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section id="tab-ps2" class="ps2-wrap">
+    <div class="card">
+      <h2>Problem Statement 2 — Metric 3D Digital-Twin Location &amp; Dimension Verification Architecture</h2>
+      <p style="color: var(--muted); font-size: 0.88rem;">
+        Presence alone cannot detect misplaced fasteners (e.g., <strong>TestImage2</strong> where the top-right M10 bolt is shifted) or out-of-spec part dimensions.
+        To validate <strong>exact 6-DoF location</strong> and <strong>metric dimensions (mm)</strong> against the CAD assembly, the system extends PS1 into a four-stage metric digital-twin pipeline:
+      </p>
+    </div>
+
+    <div class="arch-grid">
+      <div class="stage">
+        <h3>1. Intrinsics &amp; Metric Pose</h3>
+        <ul>
+          <li><strong>Camera Calibration:</strong> Recover intrinsic matrix <code>K</code> and lens distortion via factory calibration or ArUco/AprilTag reference scale.</li>
+          <li><strong>Coarse-to-Fine 6-DoF Pose:</strong> Run <strong>FoundationPose / PnP-RANSAC</strong> on CAD keypoints &amp; silhouette contours to estimate assembly pose <code>(R, t)</code> in metric space.</li>
+          <li><strong>Output:</strong> Pixel-to-millimeter Jacobian &amp; reprojected CAD wireframe.</li>
+        </ul>
+      </div>
+      <div class="stage" style="border-top-color:#22c55e;">
+        <h3>2. Depth &amp; 3D Registration</h3>
+        <ul>
+          <li><strong>3D Sensing:</strong> Fuse stereo/RGB-D sensor or metric monocular depth (<strong>Metric3D v2 / Depth Anything V2</strong> scaled via known housing dimensions).</li>
+          <li><strong>Point-Cloud Alignment:</strong> Back-project segmented Real parts into 3D and refine against the CAD mesh using <strong>Point-to-Plane ICP</strong>.</li>
+          <li><strong>Output:</strong> Aligned Real point cloud in CAD coordinate frame.</li>
+        </ul>
+      </div>
+      <div class="stage" style="border-top-color:#f59e0b;">
+        <h3>3. GD&amp;T Tolerance Engine</h3>
+        <ul>
+          <li><strong>Location Error:</strong> Compute centroid offset <code>(Δx, Δy, Δz)</code> in mm and angular tilt <code>Δθ</code> vs. CAD nominal coordinates.</li>
+          <li><strong>Dimension Error:</strong> Compare oriented 3D bounding box <code>(L, W, H)</code>, bolt head/washer diameter, and <strong>Chamfer / Hausdorff distance</strong> against engineering tolerances (e.g., ±0.5 mm).</li>
+          <li><strong>Output:</strong> Pass / Shift-Warning / Out-of-Spec verdict per part.</li>
+        </ul>
+      </div>
+      <div class="stage" style="border-top-color:#a855f7;">
+        <h3>4. Production MLOps</h3>
+        <ul>
+          <li><strong>Inference Runtime:</strong> Export DINOv2 + Depth + SAM2 to <strong>TensorRT / ONNX Runtime</strong> on NVIDIA Triton (&lt;120 ms/frame).</li>
+          <li><strong>Edge-to-Cloud QA:</strong> Stream structured JSON telemetry + annotated frames to digital-twin dashboard (Kafka + TimescaleDB).</li>
+          <li><strong>Active Learning:</strong> Route borderline confidence cases to human QA reviewers for continuous threshold &amp; adapter tuning.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="metric-table">
+      <div class="card">
+        <h2>Location Verification Signals</h2>
+        <p style="font-size:0.82rem; color:var(--muted);">
+          • <strong>2D Sub-Pixel Offset:</strong> Local normalized cross-correlation / DINOv2 dense patch peak search around nominal CAD centroid (catches shifts like <code>BG_00_TestImage2</code>).<br><br>
+          • <strong>3D Centroid Delta:</strong> Euclidean distance <code>||C_real - C_cad||₂</code> in millimeters after PnP + ICP.<br><br>
+          • <strong>Orientation Check:</strong> Hex-bolt facet angle &amp; bracket normal cosine against CAD surface normal.
+        </p>
+      </div>
+      <div class="card">
+        <h2>Dimension Verification Signals</h2>
+        <p style="font-size:0.82rem; color:var(--muted);">
+          • <strong>Metric Scale Recovery:</strong> Calibrated via known CAD housing baseline width (<code>W_mm / W_px</code>) or fixed rig intrinsics <code>Z · Δu / f_x</code>.<br><br>
+          • <strong>Mask-to-Mesh IoU &amp; Contour Delta:</strong> SAM 2 refined physical contour vs. reprojected CAD silhouette.<br><br>
+          • <strong>Fastener Sizing:</strong> Fitted circle/ellipse major-minor axes distinguish M8 vs. M10 hardware automatically.
+        </p>
+      </div>
+      <div class="card">
+        <h2>Full Design Blueprint</h2>
+        <p style="font-size:0.82rem; color:var(--muted);">
+          See <code>docs/PS2_ARCHITECTURE.md</code> in the repository for complete Mermaid system diagrams, API contracts, latency budgets, failure modes, and multi-camera factory cell topology.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let currentReport = null;
+    let currentLayer = "composite";
+    let currentFilter = "all";
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-ps1").classList.toggle("hidden", tab !== "ps1");
+      document.getElementById("tab-ps2").style.display = tab === "ps2" ? "flex" : "none";
+    }
+
+    async function loadCases() {
+      const res = await fetch("/api/cases");
+      const cases = await res.json();
+      const list = document.getElementById("case-list");
+      list.innerHTML = "";
+      cases.forEach((c, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "case-btn" + (idx === 1 ? " active" : "");
+        btn.dataset.caseId = c.case_id;
+        btn.innerHTML = `<span class="title">${c.title}</span><span class="desc">${c.description}</span>`;
+        btn.onclick = () => selectCase(c.case_id, btn);
+        list.appendChild(btn);
+      });
+      if (cases.length > 0) {
+        const defaultCase = cases[1] || cases[0];
+        const activeBtn = list.querySelector(`[data-case-id="${defaultCase.case_id}"]`);
+        selectCase(defaultCase.case_id, activeBtn);
+      }
+    }
+
+    async function selectCase(caseId, btn) {
+      document.querySelectorAll(".case-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("viewer-frame").innerHTML = `<div class="spinner">Running CAD-to-Real alignment &amp; DINOv2 verification...</div>`;
+      const res = await fetch(`/api/inspect/${caseId}`, { method: "POST" });
+      currentReport = await res.json();
+      renderReport();
+    }
+
+    document.getElementById("upload-form").onsubmit = async (e) => {
+      e.preventDefault();
+      document.querySelectorAll(".case-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("viewer-frame").innerHTML = `<div class="spinner">Aligning &amp; inspecting uploaded dataset...</div>`;
+      const fd = new FormData(e.target);
+      const res = await fetch("/api/inspect/upload", { method: "POST", body: fd });
+      if (!res.ok) {
+        const err = await res.json();
+        document.getElementById("viewer-frame").innerHTML = `<div class="spinner" style="color:var(--red)">Error: ${err.detail}</div>`;
+        return;
+      }
+      currentReport = await res.json();
+      renderReport();
+    };
+
+    function setLayer(layer, btn) {
+      currentLayer = layer;
+      document.querySelectorAll(".view-modes .btn-secondary").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderViewer();
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll(".table-controls .btn-secondary").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderTable();
+    }
+
+    function renderViewer() {
+      if (!currentReport) return;
+      const url = currentReport.artifacts[currentLayer] || currentReport.artifacts.composite;
+      const dl = document.getElementById("download-btn");
+      dl.href = currentReport.artifacts.composite || url;
+      dl.download = `${currentReport.case_id}_submission_screenshot.png`;
+      document.getElementById("viewer-frame").innerHTML = `<img src="${url}?t=${Date.now()}" alt="Inspection Output" />`;
+    }
+
+    function renderReport() {
+      const r = currentReport;
+      if (!r) return;
+      document.getElementById("kpi-comp").textContent = `${r.summary.completeness_pct.toFixed(1)}%`;
+      document.getElementById("kpi-time").textContent = `Runtime: ${r.elapsed_ms.toFixed(0)} ms (${r.image_width}x${r.image_height})`;
+      document.getElementById("kpi-pres").textContent = r.summary.present_count;
+      document.getElementById("kpi-shift").textContent = r.summary.shifted_count ?? 0;
+      document.getElementById("kpi-abs").textContent = r.summary.absent_count;
+      document.getElementById("kpi-occ").textContent = r.summary.occluded_count;
+
+      document.getElementById("al-method").textContent = r.alignment.method;
+      document.getElementById("al-recall").textContent = `${(r.alignment.edge_recall_before*100).toFixed(1)}% → ${(r.alignment.edge_recall_after*100).toFixed(1)}%`;
+      document.getElementById("al-scale").textContent = `${r.alignment.scale_x.toFixed(3)}, ${r.alignment.scale_y.toFixed(3)}`;
+      document.getElementById("al-shift").textContent = `(${r.alignment.shift_x_px}, ${r.alignment.shift_y_px})px / ${r.alignment.rotation_deg}°`;
+
+      renderViewer();
+      renderTable();
+    }
+
+    function renderTable() {
+      if (!currentReport) return;
+      const q = document.getElementById("search-box").value.toLowerCase().trim();
+      const tbody = document.getElementById("parts-tbody");
+      tbody.innerHTML = "";
+
+      if (currentFilter === "occluded") {
+        const occ = currentReport.occluded_parts.filter(p =>
+          p.name.toLowerCase().includes(q) || String(p.stencil_value).includes(q)
+        );
+        occ.forEach(p => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>#${p.stencil_value}</td>
+            <td><strong>${p.name}</strong></td>
+            <td><span class="badge occluded">OCCLUDED</span></td>
+            <td>Raw: ${p.raw_pixels} px (max CC: ${p.largest_cc_pixels} px)</td>
+            <td>—</td><td>—</td><td>—</td>
+            <td style="color:var(--muted)">${p.reason}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+        return;
+      }
+
+      const prio = { absent: 0, shifted: 1, present: 2 };
+      const rows = currentReport.parts
+        .filter(p => currentFilter === "all" || p.status === currentFilter)
+        .filter(p => p.name.toLowerCase().includes(q) || String(p.stencil_value).includes(q))
+        .sort((a, b) => (prio[a.status] ?? 2) - (prio[b.status] ?? 2) || a.stencil_value - b.stencil_value);
+
+      rows.forEach(p => {
+        const pct = Math.round(p.presence_score * 100);
+        const barCol = p.status === "present" ? "var(--green)" : (p.status === "shifted" ? "var(--amber)" : "var(--red)");
+        const shiftPx = p.signals.gradient_shift_px !== undefined ? p.signals.gradient_shift_px.toFixed(1) : "0.0";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>#${p.stencil_value}</td>
+          <td><strong>${p.name}</strong></td>
+          <td><span class="badge ${p.status}">${p.status.toUpperCase()}</span></td>
+          <td>
+            <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%; background:${barCol};"></div></div>
+            <strong>${pct}%</strong>
+          </td>
+          <td>${p.signals.dino_similarity.toFixed(2)}</td>
+          <td>${p.signals.gradient_correlation.toFixed(2)}</td>
+          <td>${shiftPx} px</td>
+          <td style="color:var(--muted)">${p.reason}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    loadCases();
+  </script>
+</body>
+</html>
